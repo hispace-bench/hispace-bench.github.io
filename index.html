@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humans in Space: Benchmarking Dynamic Human-Grounded Spatial Reasoning</title>
+<meta name="description" content="A benchmark of 6,000 questions over 23.3 hours of real exocentric video that tests how human movement, orientation, manipulation and gaze reshape spatial relations over time.">
+<meta property="og:title" content="Humans in Space: Benchmarking Dynamic Human-Grounded Spatial Reasoning">
+<meta property="og:description" content="6,000 questions, 16 tasks, 11 datasets, every answer computed from 3D human and scene annotations.">
+<meta property="og:image" content="assets/fig/teaser_real_v8.webp">
+<link rel="icon" href="assets/chair-wave-avatar-1eadacf12c40.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="assets/chair-wave-avatar-1eadacf12c40.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root {
+  --bg: #faf9f6;
+  --paper: #ffffff;
+  --ink: #1f2c3b;
+  --ink-2: #44546a;
+  --muted: #6b7a8c;
+  --rule: #e5e1d8;
+  --rule-2: #efece5;
+  --famA: #169fbe; --famB: #df7893; --famC: #ce922d; --famD: #8b77b8; --famE: #35a78a;
+  --serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wide: 1180px;
+  --prose: 760px;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 17px; line-height: 1.65;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
+}
+img, video { display: block; max-width: 100%; }
+a { color: inherit; text-decoration-color: rgba(31,44,59,.3); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+.wrap { max-width: var(--wide); margin: 0 auto; padding: 0 28px; }
+.prose { max-width: var(--prose); }
+h1, h2, h3, h4, h5, .subtitle, .venue, .affil, .authors > div,
+.family .fname, .family .asks, .family .tdef, .ex-label, .ex-task, .stat span { text-wrap: balance; }
+p, figcaption, .family li, .ex-q, .opt > span:last-child, .solved,
+.ex-actions span, .lb-legend > span, .bars .key span, footer span { text-wrap: pretty; }
+.keep-together { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- navigation ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(250,249,246,.86); backdrop-filter: saturate(160%) blur(12px);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid transparent; transition: border-color .2s;
+}
+.nav.scrolled { border-bottom-color: var(--rule); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+.brand { display: inline-flex; align-items: center; gap: 7px; font-family: var(--serif); font-size: 20px; font-weight: 500; text-decoration: none; letter-spacing: -.01em; }
+/* Compensate for the mark’s transparent left edge and the weight of the chair below the face. */
+.brand img { flex: none; margin-inline-start: -2px; transform: translateY(-2px); }
+.nav ul { list-style: none; display: flex; gap: 26px; margin: 0; padding: 0; font-size: 14.5px; }
+.nav ul a { text-decoration: none; color: var(--ink-2); }
+.nav ul a:hover, .nav ul a.active { color: var(--ink); }
+
+/* ---------- hero ---------- */
+.hero { padding: 84px 0 36px; text-align: center; }
+.venue { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+h1.title {
+  font-family: var(--serif); font-weight: 500; font-size: clamp(46px, 7.6vw, 92px);
+  line-height: 1.0; letter-spacing: -.025em; margin: 22px 0 18px;
+  font-variation-settings: 'opsz' 72;
+}
+h1.title em { font-style: italic; font-weight: 400; }
+.subtitle { font-size: clamp(19px, 2.3vw, 25px); color: var(--ink-2); margin: 0 auto; max-width: 760px; line-height: 1.4; font-weight: 400; letter-spacing: -.005em; }
+.spectrum { display: flex; justify-content: center; gap: 6px; margin: 34px 0 26px; }
+.spectrum span { width: 38px; height: 4px; border-radius: 2px; }
+.authors { font-size: 17px; color: var(--ink); max-width: 760px; margin: 0 auto; line-height: 1.7; }
+.author { display: inline-block; margin: 0 9px; white-space: nowrap; }
+.author a { position: relative; text-decoration: none; }
+.author a::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px;
+  border-bottom: 1.5px solid currentColor; pointer-events: none;
+  transform: scaleX(0); transform-origin: left center;
+}
+.author a:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .author a::after { transition: transform .32s ease-in-out; }
+}
+.author sup { font-size: .7em; margin-left: 1px; color: var(--muted); }
+.affil { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+.author-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.links { display: flex; flex-wrap: wrap; gap: 24px 10px; justify-content: center; margin-top: 30px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px 9px 15px;
+  border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none;
+  font-size: 15px; font-weight: 500; transition: transform .15s, background .15s;
+}
+.btn:hover { background: #0f1a26; transform: translateY(-1px); }
+.btn svg { width: 17px; height: 17px; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px #cfd6de; }
+.btn.ghost:hover { background: #fff; }
+.btn.soon { position: relative; background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); cursor: default; }
+.btn.soon:hover { transform: none; background: transparent; }
+.btn.soon::after {
+  content: 'Coming soon'; position: absolute; left: 50%; bottom: calc(100% + 4px);
+  transform: translateX(-50%); padding: 2px 7px; border-radius: 5px; background: #e8eaeb; color: #536171;
+  font-size: 11px; line-height: 1.25; font-weight: 400; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.btn.soon:hover::after, .btn.soon:focus-visible::after { opacity: 1; }
+
+/* ---------- figures ---------- */
+figure { margin: 0; }
+.figure-card { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; box-shadow: 0 1px 2px rgba(20,30,40,.04), 0 12px 40px -24px rgba(20,30,40,.18); }
+.figure-card img { width: 100%; height: auto; border-radius: 6px; }
+.hero figcaption { text-align: left; }
+figcaption { font-size: 14.5px; color: var(--ink-2); line-height: 1.55; margin-top: 14px; padding: 0 4px; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.teaser { margin-top: 18px; }
+.zoomable { cursor: zoom-in; }
+
+/* ---------- stats ---------- */
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); margin: 56px 0 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.stat { padding: 26px 10px; text-align: center; }
+.stat + .stat { border-left: 1px solid var(--rule); }
+.stat b { display: block; font-family: var(--serif); font-weight: 500; font-size: 42px; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+.stat span { display: block; font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+
+/* ---------- sections ---------- */
+section { padding: 96px 0 0; }
+.kicker { font-size: 12.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.kicker::before { content: ''; width: 22px; height: 1px; background: currentColor; opacity: .6; }
+h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(32px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 14px 0 22px; font-variation-settings: 'opsz' 60; }
+h3 { font-family: var(--serif); font-weight: 500; font-size: 25px; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 10px; }
+.lead { font-size: 19px; color: var(--ink-2); line-height: 1.6; }
+p { margin: 0 0 16px; }
+.abstract { max-width: 800px; margin: 0 auto; }
+.abstract .kicker { justify-content: center; margin-bottom: 22px; }
+.abstract .kicker::after { content: ''; width: 22px; height: 1px; background: currentColor; opacity: .6; }
+.abstract p { font-family: var(--serif); font-size: 21px; line-height: 1.6; color: #26313f; font-variation-settings: 'opsz' 18; }
+.abstract p em { font-style: italic; }
+
+/* ---------- demo ---------- */
+.video-frame { position: relative; border-radius: var(--radius); overflow: hidden; background: #0f1720; box-shadow: 0 30px 60px -30px rgba(15,23,32,.45); }
+.video-frame video { width: 100%; aspect-ratio: 16 / 9; background: #0f1720; }
+.note { font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+/* ---------- pipeline ---------- */
+.pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 34px 0 40px; counter-reset: step; }
+.step { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 22px 22px 20px; position: relative; }
+.step::before { counter-increment: step; content: counter(step, decimal-leading-zero); font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 12px; letter-spacing: .05em; }
+.step h4 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.005em; }
+.step p { margin: 0; font-size: 15px; color: var(--ink-2); line-height: 1.55; }
+
+/* ---------- families ---------- */
+.families { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+.family { flex: 1 1 17rem; min-width: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0 0 8px; overflow: hidden; display: flex; flex-direction: column; }
+.family header { padding: 18px 18px 14px; border-top: 4px solid var(--c); }
+.family .letter { font-family: var(--serif); font-size: 34px; line-height: 1; color: var(--c); font-weight: 500; }
+.family .fname { font-weight: 600; font-size: 15.5px; margin-top: 8px; line-height: 1.3; }
+.family .asks { font-family: var(--serif); font-style: italic; color: var(--ink-2); font-size: 16px; margin-top: 6px; line-height: 1.35; }
+.family .count { font-size: 13px; color: var(--muted); margin-top: 10px; }
+.family ul { list-style: none; margin: 0; padding: 4px 10px; flex: 1; }
+.family li { padding: 9px 8px; border-top: 1px solid var(--rule-2); font-size: 14px; line-height: 1.4; }
+.family li .tid { font-family: var(--mono); font-size: 12px; color: var(--c); font-weight: 500; margin-right: 6px; }
+.family li .tname { font-weight: 500; }
+.family li .tdef { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+
+/* ---------- examples ---------- */
+.ex-picker { margin: 24px 0 16px; display: flex; align-items: center; gap: 8px; max-width: 100%; color: var(--muted); font-size: 14px; }
+.ex-picker select { min-width: 0; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 9px; background: var(--paper); color: var(--ink); font: inherit; }
+.example { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 26px; background: var(--paper); border: 1px solid var(--rule); border-radius: 18px; padding: 22px; box-shadow: 0 12px 40px -28px rgba(20,30,40,.25); }
+.ex-media video { width: 100%; border-radius: 10px; background: #0f1720; aspect-ratio: var(--ar, 16/9); object-fit: contain; }
+.ex-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+.ex-meta b { color: var(--ink-2); font-weight: 500; }
+.ex-body { display: flex; flex-direction: column; min-width: 0; }
+.ex-label { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--c); }
+.ex-task { font-family: var(--serif); font-size: clamp(20px, 5.6vw, 24px); line-height: 1.2; margin: 6px 0 12px; }
+.ex-q { font-size: 16.5px; line-height: 1.55; margin-bottom: 16px; }
+.options { display: grid; gap: 7px; }
+.options.eight { grid-template-columns: 1fr 1fr; }
+.opt {
+  font: inherit; text-align: left; cursor: pointer; border: 0; padding: 9px 12px; border-radius: 10px;
+  background: #f6f4ef; color: var(--ink); display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.4;
+  box-shadow: inset 0 0 0 1px transparent; transition: background .15s, box-shadow .15s;
+}
+.opt:hover { background: #efece5; }
+.opt .l { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--muted); min-width: 14px; }
+.opt.correct { background: #e6f4ee; box-shadow: inset 0 0 0 1.5px #35a78a; }
+.opt.correct .l { color: #1f8a6d; }
+.opt.wrong { background: #fbecef; box-shadow: inset 0 0 0 1.5px #d9657f; }
+.opt:disabled { cursor: default; }
+.ex-actions { display: flex; align-items: center; gap: 14px; margin-top: 16px; font-size: 14px; color: var(--muted); }
+.link-btn { font: inherit; font-size: 14px; border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0; text-decoration: underline; text-decoration-color: rgba(31,44,59,.3); text-underline-offset: 3px; }
+.reveal { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule-2); display: none; }
+.reveal.show { display: block; animation: fade .35s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.solved { font-size: 14.5px; color: var(--ink-2); margin-bottom: 10px; }
+.solved b { font-variant-numeric: tabular-nums; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; background: #f6f4ef; color: var(--ink-2); }
+.chip .p { font-family: var(--mono); font-weight: 500; }
+.chip.ok { background: #e6f4ee; color: #1b6b55; }
+.chip.no { background: #fbecef; color: #a43a55; }
+.evidence { margin-top: 16px; }
+.evidence summary { cursor: pointer; font-size: 14.5px; font-weight: 500; color: var(--ink); list-style: none; display: flex; align-items: center; gap: 8px; }
+.evidence summary::-webkit-details-marker { display: none; }
+.evidence summary::before { content: '+'; font-family: var(--mono); width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; box-shadow: inset 0 0 0 1px #cfd6de; font-size: 13px; }
+.evidence[open] summary::before { content: '\2212'; }
+.evidence img { margin-top: 12px; border-radius: 10px; border: 1px solid var(--rule-2); width: 100%; }
+.evidence p { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+
+/* ---------- leaderboard ---------- */
+.lb-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 14px; }
+.seg { display: inline-flex; background: #efece5; border-radius: 999px; padding: 3px; }
+.seg button { font: inherit; font-size: 14px; border: 0; background: none; padding: 6px 14px; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20,30,40,.12); }
+.toggle { font-size: 14px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.toggle input { accent-color: var(--ink); width: 15px; height: 15px; }
+.table-wrap { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow-x: auto; }
+table.lb { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; min-width: 1080px; table-layout: fixed; }
+.lb col.c-model { width: 236px; } .lb col.c-think { width: 52px; } .lb col.c-avg { width: 60px; }
+.lb th, .lb td { padding: 7px 6px; text-align: center; white-space: nowrap; }
+.lb thead th { font-weight: 600; color: var(--ink); background: #fff; position: sticky; top: 0; }
+.lb thead tr.fam th { font-size: 12px; letter-spacing: .02em; padding: 10px 4px 6px; border-bottom: 3px solid var(--c); color: var(--c); font-weight: 600; }
+.lb thead tr.cols th { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--ink-2); cursor: pointer; border-bottom: 1px solid var(--rule); padding: 8px 4px; user-select: none; }
+.lb thead tr.cols th:hover { color: var(--ink); }
+.lb thead tr.cols th.sorted { color: var(--ink); }
+.lb thead tr.cols th.sorted::after { content: ' \2193'; }
+.lb th.model, .lb td.model { text-align: left; padding-left: 18px; position: sticky; left: 0; background: inherit; z-index: 1; }
+.lb tbody tr { background: #fff; }
+.lb tbody tr:hover { background: #fbfaf6; }
+.lb td.model { font-weight: 500; color: var(--ink); background: #fff; }
+.lb tbody tr:hover td.model { background: #fbfaf6; }
+.lb td.think { color: var(--muted); font-size: 13px; }
+.lb td.avg { font-weight: 600; font-size: 14px; color: var(--ink); border-left: 1px solid var(--rule-2); border-right: 1px solid var(--rule-2); }
+.lb td.cell { color: #2b3846; position: relative; }
+.lb td.best { font-weight: 700; color: var(--ink); }
+.lb td.neg { color: #9aa6b4; }
+.lb tr.group td { text-align: left; padding: 14px 18px 6px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: #fcfbf8; border-top: 1px solid var(--rule-2); }
+.lb tr.variant td.model { font-style: italic; color: var(--ink-2); font-weight: 400; }
+.lb td.rank { color: var(--muted); font-size: 12.5px; width: 26px; padding-left: 14px; }
+.lb-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+.lb-legend b { color: var(--ink-2); font-weight: 600; }
+
+
+/* ---------- quick start ---------- */
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; }
+.qstep { min-width: 0; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 22px; display: flex; flex-direction: column; }
+.qstep h4 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.qstep p { font-size: 15px; color: var(--ink-2); margin: 0 0 14px; line-height: 1.55; }
+.qstep pre { margin: auto 0 0; background: #1c2733; color: #e4e9ef; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.65; }
+
+/* ---------- findings ---------- */
+.finding { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr); gap: 44px; align-items: center; padding: 46px 0; border-top: 1px solid var(--rule); }
+h2 + .finding { border-top: 0; padding-top: 30px; }
+.finding.flip { grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr); }
+.finding.flip .f-text { order: 2; }
+.f-num { font-family: var(--mono); font-size: 12.5px; color: var(--muted); letter-spacing: .06em; }
+.f-text h3 { margin-top: 8px; font-size: 28px; }
+.f-text p { color: var(--ink-2); font-size: 16.5px; }
+.f-text .big { font-family: var(--serif); font-size: 54px; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: lining-nums; }
+.f-text .big small { font-size: 18px; color: var(--muted); font-family: var(--sans); letter-spacing: 0; margin-left: 6px; }
+.figs-stack { display: grid; gap: 16px; }
+.figure-card.extra { max-width: 880px; margin: 0 auto 46px; }
+.figure-card.extra.wide { max-width: none; }
+figcaption code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+
+/* per-task bars */
+.bars { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 22px 24px 18px; }
+.bars .row { display: grid; grid-template-columns: 40px 1fr 44px; align-items: center; gap: 10px; height: 26px; font-size: 13px; }
+.bars .row .t { font-family: var(--mono); font-size: 12px; color: var(--c); font-weight: 500; }
+.bars .track { position: relative; height: 16px; background: #f3f1ec; border-radius: 4px; overflow: hidden; }
+.bars .b1 { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); opacity: .9; border-radius: 4px; }
+.bars .b2 { position: absolute; left: 0; top: 5px; bottom: 5px; background: #1f2c3b; opacity: .82; border-radius: 3px; }
+.bars .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.bars .row.hl .t, .bars .row.hl .v { font-weight: 700; color: var(--ink); }
+.bars .row.hl .track { box-shadow: 0 0 0 1.5px #1f2c3b; }
+.bars .key { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.bars .key i { display: inline-block; width: 18px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+.bars .scale { display: grid; grid-template-columns: 40px 1fr 44px; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.bars .scale div { display: flex; justify-content: space-between; }
+
+/* state supervision */
+.sup { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px; }
+.sup h5 { margin: 0 0 14px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.sup .grp { margin-bottom: 18px; }
+.sup .grp:last-child { margin-bottom: 0; }
+.sup .gname { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.sup .row { display: grid; grid-template-columns: 130px 1fr 48px; gap: 12px; align-items: center; font-size: 13.5px; height: 28px; }
+.sup .row .n { color: var(--ink-2); }
+.sup .track { height: 14px; background: #f3f1ec; border-radius: 4px; overflow: hidden; }
+.sup .fill { height: 100%; border-radius: 4px; background: #b9c3cf; }
+.sup .row.best .fill { background: var(--famA); }
+.sup .row.best .n, .sup .row.best .v { font-weight: 600; color: var(--ink); }
+.sup .v { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- comparison ---------- */
+table.cmp { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--paper); }
+.cmp th, .cmp td { padding: 11px 10px; text-align: center; border-bottom: 1px solid var(--rule-2); }
+.cmp th { font-size: 13px; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+.cmp th:first-child, .cmp td:first-child { text-align: left; padding-left: 20px; }
+.cmp td:nth-child(2) { font-variant-numeric: tabular-nums; color: var(--ink-2); text-align: right; padding-right: 22px; }
+.cmp th:nth-child(2) { text-align: right; padding-right: 22px; }
+.cmp .y, .cmp .p, .cmp .n { font-size: 16px; line-height: 1; }
+.cmp .y { color: #1f8a6d; font-weight: 600; }
+.cmp .p { color: #c08a2b; }
+.cmp .n { color: #c5ccd5; }
+.cmp tr.ours td { background: #f4f8fa; font-weight: 600; border-bottom: 0; }
+.cmp tr.ours td:first-child { box-shadow: inset 3px 0 0 var(--famA); }
+
+/* ---------- citation ---------- */
+.bib { position: relative; }
+.bib pre { background: #1c2733; color: #e4e9ef; border-radius: var(--radius); padding: 24px 26px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.7; margin: 0; }
+.copy { position: absolute; top: 14px; right: 14px; font: inherit; font-size: 13px; border: 0; border-radius: 8px; padding: 6px 12px; background: rgba(255,255,255,.1); color: #e4e9ef; cursor: pointer; }
+.copy:hover { background: rgba(255,255,255,.18); }
+
+footer { margin-top: 110px; padding: 40px 0 56px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+footer .wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px 20px; }
+.footer-notes { display: grid; gap: 4px; }
+.back-to-top { margin-inline-start: auto; white-space: nowrap; color: var(--ink-2); }
+
+/* ---------- lightbox ---------- */
+.lightbox { position: fixed; inset: 0; background: rgba(12,18,26,.86); display: none; align-items: center; justify-content: center; z-index: 50; padding: 3vw; cursor: zoom-out; }
+.lightbox.show { display: flex; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; }
+
+/* ---------- responsive ---------- */
+@media (min-width: 1180px) {
+  .families { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); column-gap: 22px; row-gap: 0; align-items: start; }
+  .family { display: grid; grid-row: span 5; grid-template-rows: subgrid; background: none; border: 0; border-radius: 0; overflow: visible; padding: 0; }
+  .family header { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-content: start; padding: 16px 0 14px; border-top-width: 3px; }
+  .family header > * { align-self: start; }
+  .family .fname { font-size: 15px; letter-spacing: -.01em; }
+  .family ul { padding: 0; }
+  .family li { padding: 8px 0; font-size: 13px; }
+  .family li:last-child { border-bottom: 1px solid var(--rule-2); }
+  .family li .tid { margin-right: 3px; }
+  .family .tname { letter-spacing: -.012em; }
+}
+@media (max-width: 1080px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  .stat:nth-child(4) { border-left: 0; }
+  .stat:nth-child(n+4) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 960px) {
+  .example { grid-template-columns: 1fr; gap: 22px; }
+}
+@media (max-width: 860px) {
+  .nav ul { display: none; }
+  .finding, .finding.flip { grid-template-columns: 1fr; gap: 22px; }
+  .finding.flip .f-text { order: 0; }
+  .pipeline, .quick { grid-template-columns: 1fr; }
+  section { padding-top: 72px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 18px; }
+  .authors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 390px; font-size: clamp(14px, 3.6vw, 16px); }
+  .authors > div { display: contents; }
+  .author { margin: 0; }
+  .stat { padding-inline: 3px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat:nth-child(odd) { border-left: 0; }
+  .stat:nth-child(4) { border-left: 1px solid var(--rule); }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .options.eight { grid-template-columns: 1fr; }
+  .abstract p { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/chair-wave-avatar-1eadacf12c40.png" width="26" height="26" alt="">Humans in Space</a>
+    <ul>
+      <li><a href="#abstract">Abstract</a></li>
+      <li><a href="#benchmark">Benchmark</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#leaderboard">Leaderboard</a></li>
+      <li><a href="#findings">Findings</a></li>
+      <li><a href="#citation">Citation</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="venue" id="venue">Benchmark &middot; Multimodal Spatial Intelligence</div>
+    <h1 class="title">Humans <em>in</em> Space</h1>
+    <p class="subtitle">Benchmarking Dynamic Human-Grounded Spatial Reasoning</p>
+    <div class="spectrum" aria-hidden="true"><span style="background:var(--famA)"></span><span style="background:var(--famB)"></span><span style="background:var(--famC)"></span><span style="background:var(--famD)"></span><span style="background:var(--famE)"></span></div>
+    <div class="authors" id="authors"></div>
+    <div class="affil" id="affil"></div>
+    <div class="author-notes" id="author-notes"></div>
+    <div class="links" id="links"></div>
+  </div>
+  <div class="wrap teaser">
+    <figure class="figure-card">
+      <img class="zoomable" src="assets/fig/teaser_real_v8.webp" width="2801" height="1187" alt="Overview of the five task families on real exocentric video, contrasted with benchmarks for scene geometry, human motion, and physical perception.">
+      <figcaption><b>Humans, space, and time.</b> Prior benchmarks study scene geometry, human motion, or physical perception in isolation. Humans in Space couples human activity, space, and time in real exocentric video: (A) person-relative direction and distance, (B) object manipulation in the person's initial frame, (C) paths and scene relations across turns, (D) gaze-conditioned target localization, and (E) future or counterfactual outcomes constrained by motion and body geometry.</figcaption>
+    </figure>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b>6,000</b><span>questions</span></div>
+      <div class="stat"><b>23.3</b><span>hours of real video</span></div>
+      <div class="stat"><b>11</b><span>source datasets</span></div>
+      <div class="stat"><b>16</b><span>tasks in 5 families</span></div>
+      <div class="stat"><b>33</b><span>model configurations</span></div>
+      <div class="stat"><b>60.0</b><span>best model score</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="abstract">
+  <div class="wrap">
+    <div class="abstract">
+      <div class="kicker">Abstract</div>
+      <p>People continually reshape the spatial meaning of a scene: walking and turning change what lies ahead, carrying changes where objects are, and a glance can single out an object to be found later. Understanding real-world scenes therefore requires <em>dynamic human-grounded spatial reasoning</em>: tracking how such behavior reorganizes spatial relations over time and constrains future outcomes.</p>
+      <p>We introduce <em>Humans in Space</em>, a benchmark of 6,000 questions over 23.3 hours of exocentric video from eleven datasets. Its 16 tasks span person-relative relations, object manipulation, paths, gaze, and future and counterfactual outcomes, with every answer computed from 3D human and scene annotations. Across 33 model configurations, the strongest scores 60.0 on a chance-normalized scale but only 26.4 when it must locate an object singled out by an earlier relation.</p>
+      <p>Controlled diagnostics locate the bottleneck in recovering human states from video rather than in reasoning over them: given annotated states as a text trace instead of the video, open models score 65 to 74 without thinking, against at most 41 from video even with thinking. They recognize which way a person faces but not how the person turns, and asking for the same object displacement in the person's frame rather than the camera's consistently lowers accuracy. Supervising these states in fine-tuning outperforms answer-only training and strengthens reliance on the video.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="kicker">Video</div>
+    <h2>A seven-minute tour</h2>
+    <div class="video-frame">
+      <video controls preload="none" playsinline poster="assets/demo/poster.webp">
+        <source src="assets/demo/demo.mp4" type="video/mp4">
+        <track kind="subtitles" src="assets/demo/demo_en.vtt" srclang="en" label="English">
+      </video>
+    </div>
+    <p class="note">Narrated walkthrough of the task families, real examples with their 3D ground truth, and the main findings. English subtitles are available from the player menu.</p>
+  </div>
+</section>
+
+<section id="benchmark">
+  <div class="wrap">
+    <div class="kicker">Benchmark</div>
+    <h2>Compute, then verbalize</h2>
+    <p class="lead prose">Every question is built from recordings with synchronized 3D tracks of people, objects, eye gaze, and scene geometry. Answers are computed before any text is written, so a model sees only the video and the question, while every label can be traced back to the 3D state history behind it.</p>
+    <div class="pipeline">
+      <div class="step"><h4>Align the 3D state history</h4><p>Per-source adapters align each recording into one timeline of person position and body orientation, object pose and extent, eye gaze, camera pose, and scene geometry, from which events such as approaching, passing, looking, and hand contact are derived.</p></div>
+      <div class="step"><h4>Compute answers under strict margins</h4><p>For each task, candidate people, targets, and intervals are searched and the answer is computed from geometry. Labels clear fixed geometric margins, so they do not hinge on annotation noise; next contacts come from the unseen continuation, and hypothetical motions are tested against the scene.</p></div>
+      <div class="step"><h4>Phrase the question</h4><p>A language model phrases the question and options from the computed facts without changing the selected person, target, reference, or anchors, keeping indirect target selection and disambiguating similar objects by their <span class="keep-together">visual attributes.</span></p></div>
+    </div>
+    <figure class="figure-card">
+      <img class="zoomable" src="assets/fig/overview.webp" width="2400" height="1372" loading="lazy" alt="Task families with example frames and questions, question distribution across families and tasks, and contributions of each source dataset.">
+      <figcaption><b>Task families and benchmark composition.</b> One example per family with its evidence frames, the distribution of the 6,000 questions over the 16 tasks, and the contribution of each of the eleven source datasets.</figcaption>
+    </figure>
+    <div class="families" id="families"></div>
+  </div>
+</section>
+
+<section id="examples">
+  <div class="wrap">
+    <div class="kicker">Examples</div>
+    <h2>Try it yourself</h2>
+    <p class="lead prose">Watch a clip, choose an answer, and compare with frontier and open models. Where available, the 3D ground truth shows why the answer holds.</p>
+    <label class="ex-picker">Task <select id="ex-task"></select></label>
+    <div id="example"></div>
+  </div>
+</section>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <div class="kicker">Leaderboard</div>
+    <h2>Large headroom, uneven by task</h2>
+    <p class="lead prose">Chance-normalized scores on all 6,000 questions: uniform guessing scores 0 and a perfect answer 100. Avg is the unweighted mean over the 16 tasks. Click a column to rank by it.</p>
+    <div class="lb-controls">
+      <div class="seg" role="group" aria-label="Table layout">
+        <button type="button" data-view="grouped" aria-pressed="true">By model family</button>
+        <button type="button" data-view="ranked" aria-pressed="false">Ranked</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="show-variants"> Show prompt variant and text-only control</label>
+    </div>
+    <div class="table-wrap"><table class="lb" id="lb"></table></div>
+    <div class="lb-legend" id="leaderboard-notes">
+      <span><b>&#10003;</b> model reasons before answering</span>
+      <span>Proprietary models run at high reasoning effort; open models use the settings of their model cards.</span>
+      <span>VST, SpaceR, and Video-R1 share Qwen2.5-VL-7B as their base model. We evaluate Qwen2.5-VL-7B-Instruct for comparison.</span>
+      <span>Human answers on a stratified 160-question subset reach <b>83.6</b>, against 62.6 for Gemini-4-Argon on the same questions.</span>
+      <span>GPT-6-Astra also phrased the questions from ground-truth facts.</span>
+    </div>
+  </div>
+</section>
+
+<section id="evaluate" hidden>
+  <div class="wrap">
+    <div class="kicker">Evaluate</div>
+    <h2>Run your model</h2>
+    <p class="lead prose">The evaluation code ships the protocol of the paper: clients for open models served by vLLM and for the OpenAI and Gemini APIs, the configuration of every evaluated model, the scorer, and the paper's per-question predictions, from which the scorer reproduces every result table.</p>
+    <div class="quick">
+      <div class="qstep">
+        <h4>Serve and answer</h4>
+        <p>Each model runs with the decoding, thinking mode, and prompt of its configuration; clips are read at 2 fps with both end frames.</p>
+<pre>vllm serve Qwen/Qwen3.8-27B --max-model-len 32768 \
+    --trust-request-mm-kwargs --port 8000
+
+python eval/run_vllm.py --config Qwen3.8-27B \
+    --questions hispace/questions.jsonl \
+    --base-url http://localhost:8000/v1 \
+    --out preds/Qwen3.8-27B.jsonl</pre>
+      </div>
+      <div class="qstep">
+        <h4>Score</h4>
+        <p>Chance-normalized task scores and their mean, raw accuracy, bootstrap intervals, and breakdowns by family, camera, dataset, or reference frame.</p>
+<pre>python eval/score.py \
+    --questions hispace/questions.jsonl \
+    preds/Qwen3.8-27B.jsonl
+
+python eval/score.py --by camera --bootstrap 2000 \
+    --questions hispace/questions.jsonl preds/*.jsonl</pre>
+      </div>
+    </div>
+    <p class="note">Each question is one JSON line with its id, family, task, question, lettered options, answer, clip, duration, source dataset, and camera type. Clips are cut from their source datasets and remain under those datasets' licenses.</p>
+  </div>
+</section>
+
+<section id="findings">
+  <div class="wrap">
+    <div class="kicker">Findings</div>
+    <h2>Where models fall short</h2>
+
+    <div class="finding">
+      <div class="f-text">
+        <div class="f-num">01</div>
+        <h3>Earlier anchors in the person's final frame are the hardest</h3>
+        <p>Leading models handle locally observable motion well, exceeding 90 on passing side and 75 on direction change and object displacement. They drop sharply whenever an earlier spatial anchor must be resolved in the person's <em>final</em> body frame after intermediate movement and rotation.</p>
+        <p>Gemini-4-Argon falls to 26.4 on remembered-target direction (A2) and 30.8 on start-point direction (C4); open models score at most 14.8. Both tasks rank among the three hardest for every capable model, and they stay hard for proprietary models even with double the thinking budget, a relaxed 45&deg; tolerance, or fixed cameras only.</p>
+      </div>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="finding flip">
+      <div class="f-text">
+        <div class="f-num">02</div>
+        <h3>Scaling helps slowly; spatial post-training barely helps</h3>
+        <p>Within Qwen3.5, scores grow log-linearly at +9.6 points per tenfold increase in parameters, but the gains accrue mainly to local motion tasks: remembered-target and start-point direction stay below 10 from 0.8B to 397B. Generational gains outweigh scale: Qwen3.8-27B (38.0) surpasses the 15-times-larger Qwen3.5-397B (29.6).</p>
+        <p>VST, SpaceR, and Video-R1 score 2.6 to 5.2, compared with 2.5 for Qwen2.5-VL-7B-Instruct. Training on four external spatial benchmarks brings no reliable gain.</p>
+      </div>
+      <figure class="figure-card">
+        <img class="zoomable" src="assets/fig/scaling_curve.webp" width="1600" height="832" loading="lazy" alt="Chance-normalized scores of Qwen3.5 models from 0.8B to 397B parameters, with individual tasks and a log-linear fit.">
+        <figcaption><b>Scaling within Qwen3.5.</b> Individual tasks in gray, representative tasks and the 16-task mean highlighted; open markers are mixture-of-experts models and the star <span class="keep-together">marks Qwen3.8-27B.</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <div class="f-text">
+        <div class="f-num">03</div>
+        <h3>The bottleneck is recovering human states, not reasoning over them</h3>
+        <p>We replace the video with <em>HiState</em>, a structured text record of each person's position, torso heading, gaze, and pick-ups every 0.5&nbsp;s. Given the annotated record, open models score 65 to 74 without thinking, against at most 41 from video even with thinking.</p>
+        <p>Reasoning over the records the models write themselves falls below their own thinking on video. Swapping writers and reasoners shows that performance follows the state writer rather than the reasoner.</p>
+      </div>
+      <figure class="figure-card">
+        <img class="zoomable" src="assets/fig/histate.webp" width="1800" height="1352" loading="lazy" alt="An annotated HiState record: a top-down map of a person's path, heading and gaze, video frames, and an excerpt of the structured text record.">
+        <figcaption><b>Annotated HiState</b> of a head-worn-camera clip. Left: the record drawn top-down, with the path, torso heading, and gaze. Right: two frames and an excerpt of its four sections, <code>meta</code>, <code>people</code>, <code>objects</code>, and <code>states</code>.</figcaption>
+      </figure>
+    </div>
+    <figure class="figure-card extra">
+      <img class="zoomable" src="assets/fig/analysis_state.webp" width="1600" height="837" loading="lazy" alt="Scores from video, video with thinking, predicted and annotated HiState, and a writer-by-reasoner matrix.">
+      <figcaption><b>State recovery versus reasoning</b> on the 1,600-question analysis subset: (a) video against predicted and annotated HiState; (b) every reasoner on every writer's record.</figcaption>
+    </figure>
+
+    <div class="finding flip">
+      <div class="f-text">
+        <div class="f-num">04</div>
+        <h3>Models see which way a person faces, not how they turn</h3>
+        <p>Without thinking, open models identify a person's start or end facing well above chance, yet reach only 33 to 35% on net body turn (25% chance). Composing their own two facing answers recovers the turn better than asking for it directly.</p>
+        <p>Expressing the same object displacement in the person's frame rather than the camera's lowers accuracy by 14.4 to 22.5 points for open models and by 9.8 points even <span class="keep-together">for Gemini-4-Argon.</span></p>
+      </div>
+      <div class="figs-stack">
+        <figure class="figure-card">
+          <img class="zoomable" src="assets/fig/analysis_frames.webp" width="1600" height="837" loading="lazy" alt="Body-orientation probe accuracy and paired camera-frame versus person-frame accuracy.">
+          <figcaption><b>Turns and reference frames.</b> (a) Facing, implied turn, and asked turn on fixed cameras; (b) the same displacement asked in the camera's and the person's frame.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <figure class="figure-card extra wide">
+      <img class="zoomable" src="assets/fig/failure.webp" width="2400" height="915" loading="lazy" alt="Two failure cases: a suitcase move asked in two frames, and a path whose turns are lost.">
+      <figcaption><b>Failure cases.</b> (a) The same suitcase move, asked in the camera's frame and in the person's initial frame. (b) A path traced correctly whose accumulated turn is lost: from their own HiStates, both models answer the second pass on the wrong side.</figcaption>
+    </figure>
+
+    <div class="finding">
+      <div class="f-text">
+        <div class="f-num">05</div>
+        <h3>Supervising states beats supervising answers</h3>
+        <p>Adding auxiliary targets over verified person-relative bearings, distances, turns, and displacements to fine-tuning, used only in training, improves over answer-only fine-tuning in both inference modes, most of all without thinking.</p>
+        <p>Controls with mismatched state targets or missing video show that the gain comes from grounded spatial supervision, and that the state-supervised model relies more on the video.</p>
+      </div>
+      <div class="sup" id="sup"></div>
+    </div>
+  </div>
+</section>
+
+<section id="comparison">
+  <div class="wrap">
+    <div class="kicker">Related benchmarks</div>
+    <h2>Coupling humans, space, and time</h2>
+    <p class="lead prose">Spatial video benchmarks study scene geometry and object dynamics apart from human behavior; human-centered benchmarks examine events or isolated trajectories. Humans in Space targets the bridge between them.</p>
+    <div class="table-wrap">
+      <table class="cmp" id="cmp"></table>
+    </div>
+    <p class="note">&#10003; explicit target &nbsp;&middot;&nbsp; &#9651; partial or related &nbsp;&middot;&nbsp; &times; not targeted. Exo.: third-person video; Human: human-centric subjects or references. Question counts are before augmentation; <sup>*</sup>camera-wearer reference; <sup>&dagger;</sup>four variants per question.</p>
+  </div>
+</section>
+
+<section id="citation">
+  <div class="wrap">
+    <div class="kicker">Citation</div>
+    <h2>BibTeX</h2>
+    <div class="bib"><button class="copy" type="button" id="copy">Copy</button><pre id="bibtex"></pre></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-notes">
+      <span>Humans in Space: Benchmarking Dynamic Human-Grounded Spatial Reasoning</span>
+      <span>Video examples come from the source datasets and remain under their original licenses.</span>
+    </div>
+    <a class="back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<script src="assets/data.js"></script>
+<script>
+/* Page settings: fill in once the paper is public. Empty links show as "coming soon". */
+const SITE = {
+  authors: [
+    [['Jiacheng Hua', '*', 'https://fleurs03.github.io/'], ['Yajing Gao', '*'], ['Junqiao Wang'], ['Jiaqi Hua'], ['Haixin Cao']],
+    [['Zihan Xiao'], ['Chi Zhang'], ['Sen Cui'], ['Miao Liu', '†', 'https://aptx4869lm.github.io/']],
+  ],
+  affiliation: 'College of AI, Tsinghua University',
+  notes: ['* Equal contribution', '† Corresponding author'],
+  links: [
+    { label: 'Paper', href: 'assets/paper/main.pdf', icon: 'pdf' },
+    { label: 'Code', href: '', icon: 'code' },
+    { label: 'Data', href: '', icon: 'data' },
+    { label: 'arXiv', href: '', icon: 'arxiv' },
+  ],
+  bibtex: `@inproceedings{hua2026humansinspace,
+  title     = {Humans in Space: Benchmarking Dynamic Human-Grounded Spatial Reasoning},
+  author    = {Hua, Jiacheng and Gao, Yajing and Wang, Junqiao and Hua, Jiaqi and Cao, Haixin and
+               Xiao, Zihan and Zhang, Chi and Cui, Sen and Liu, Miao},
+  booktitle = {Under review},
+  year      = {2026}
+}`,
+};
+
+const FAMILIES = {
+  A: { name: 'Person-relative relations', asks: 'Where is it relative to them, how near, and can they see it?', count: '2,480' },
+  B: { name: 'Object manipulation', asks: 'Where does the object they move go?', count: '482' },
+  C: { name: 'Paths and scene structure', asks: 'Which way do they go, and where did they start?', count: '1,307' },
+  D: { name: 'Gaze-conditioned relations', asks: 'What do their looks single out?', count: '718' },
+  E: { name: 'Future and counterfactual outcomes', asks: 'What will happen, and what would happen?', count: '1,013' },
+};
+const TASKS = [
+  ['A1', 'Relative-direction change', 'Where a named target lies relative to the torso, at the start and end or as a sequence of quadrants.'],
+  ['A2', 'Remembered-target direction', 'Take the object that held a stated relation at the start; where is it at the end?'],
+  ['A3', 'Distance trend', 'How the distance to an object or another person evolves over the clip.'],
+  ['A4', 'Closest moment', 'At which of four moments is the person closest to a target?'],
+  ['A5', 'Person-view visibility', 'Can the person see the target with their own eyes, and when is it blocked?'],
+  ['B1', 'Object\u2013landmark distance', 'How the distance between a moved object and a fixed landmark evolves.'],
+  ['B2', 'Object displacement\u00a0direction', 'Where an object is moved overall, in the person\u2019s initial frame.'],
+  ['C1', 'Approach order', 'In which order the person first comes near three landmarks.'],
+  ['C2', 'Turn sequence', 'The sequence of left and right bends along the walking path.'],
+  ['C3', 'Passing side', 'On which side an obstacle lies during each of two passes.'],
+  ['C4', 'Start-point direction', 'At the end, where the starting spot lies relative to the torso.'],
+  ['D1', 'Gaze-delimited movement', 'Which way the person moves between two looks, in the frame of the first.'],
+  ['D2', 'Gaze-selected target direction', 'Take the object looked at in the first seconds; where is it at the end?'],
+  ['E1', 'First collision under straight motion', 'Walking straight on in the final pose, what would the body hit first?'],
+  ['E2', 'Next hand contact', 'Which object a stated hand touches next, after the clip ends.'],
+  ['E3', 'Straight-path clearance', 'Could the person walk straight to a target without hitting anything?'],
+];
+const TASK_NAME = Object.fromEntries(TASKS.map(t => [t[0], t[1]]));
+const FAMILY_OF = id => id[0];
+const color = f => `var(--fam${f})`;
+
+const ICONS = {
+  pdf: '<path d="M13.5 3.5H6.8a1.5 1.5 0 0 0-1.5 1.5v14a1.5 1.5 0 0 0 1.5 1.5h10.4a1.5 1.5 0 0 0 1.5-1.5V8.7z"/><path d="M13.5 3.5v5.2h5.2M8.7 12.4h6.6M8.7 15.8h4.5"/>',
+  code: '<path d="m7.4 7.8-4.2 4.2 4.2 4.2m9.2-8.4 4.2 4.2-4.2 4.2M13.9 5l-3.8 14"/>',
+  data: '<path d="m12 3.3 8.8 4.6-8.8 4.6-8.8-4.6zM3.2 12.1l8.8 4.6 8.8-4.6M3.2 16.4 12 21l8.8-4.6"/>',
+  arxiv: '<rect x="3.6" y="4.7" width="16.8" height="4.4" rx="1.1"/><path d="M5.2 9.1v9.3a1.4 1.4 0 0 0 1.4 1.4h10.8a1.4 1.4 0 0 0 1.4-1.4V9.1M9.7 12.6h4.6"/>',
+};
+const icon = k => `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+
+function header() {
+  document.getElementById('authors').innerHTML = SITE.authors.map(row => {
+    const names = row.map(([name, mark, homepage]) => {
+      const label = homepage ? `<a href="${homepage}" target="_blank" rel="noopener">${name}</a>` : name;
+      return `<span class="author">${label}${mark ? `<sup>${mark}</sup>` : ''}</span>`;
+    });
+    return `<div>${names.join('')}</div>`;
+  }).join('');
+  document.getElementById('affil').textContent = SITE.affiliation;
+  const notes = document.getElementById('author-notes');
+  for (const text of SITE.notes) {
+    const note = document.createElement('span');
+    note.textContent = text;
+    notes.append(note);
+  }
+  document.getElementById('links').innerHTML = SITE.links.map((l, i) => l.href
+    ? `<a class="btn${i ? ' ghost' : ''}" href="${l.href}" target="_blank" rel="noopener">${icon(l.icon)}${l.label}</a>`
+    : `<span class="btn soon" tabindex="0" aria-label="${l.label}, coming soon">${icon(l.icon)}${l.label}</span>`).join('');
+  document.getElementById('bibtex').textContent = SITE.bibtex;
+  document.getElementById('copy').onclick = e => {
+    navigator.clipboard.writeText(SITE.bibtex).then(() => { e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1600); });
+  };
+}
+
+function families() {
+  document.getElementById('families').innerHTML = Object.entries(FAMILIES).map(([f, d]) => `
+    <div class="family" style="--c:${color(f)}">
+      <header><div class="letter">${f}</div><div class="fname">${d.name}</div><div class="asks">${d.asks}</div><div class="count">${d.count} questions</div></header>
+      <ul>${TASKS.filter(t => t[0][0] === f).map(t => `<li><span class="tid">${t[0]}</span><span class="tname">${t[1]}</span><span class="tdef">${t[2]}</span></li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+/* ---------- examples ---------- */
+const EX = PAGE_DATA.examples;
+function examplePicker() {
+  const picker = document.getElementById('ex-task');
+  for (const [family, { name }] of Object.entries(FAMILIES)) {
+    const group = document.createElement('optgroup');
+    group.label = name;
+    for (const [id, title] of TASKS.filter(([id]) => FAMILY_OF(id) === family)) {
+      group.append(new Option(`${id} · ${title}`, id));
+    }
+    picker.append(group);
+  }
+  const selectTask = () => showExample(EX.find(e => e.type === picker.value));
+  picker.onchange = selectTask;
+  selectTask();
+}
+function showExample(e) {
+  const eight = e.options.length > 4;
+  const box = document.getElementById('example');
+  box.innerHTML = `
+    <div class="example" style="--c:${color(e.family)}">
+      <div class="ex-media">
+        <video src="${e.video}" poster="${e.poster}" controls muted playsinline loop preload="metadata"></video>
+        <div class="ex-meta"><span><b>${e.dataset}</b></span><span>${e.camera === 'moving' ? 'Moving camera' : 'Fixed camera'}</span><span>${e.duration.toFixed(0)} s clip</span><span>Question ${e.id}</span></div>
+      </div>
+      <div class="ex-body">
+        <div class="ex-label">${e.family} &middot; ${FAMILIES[e.family].name}</div>
+        <div class="ex-task">${TASK_NAME[e.type]}</div>
+        <div class="ex-q">${e.question}</div>
+        <div class="options${eight ? ' eight' : ''}">${e.options.map(([l, t]) => `<button class="opt" data-l="${l}"><span class="l">${l}</span><span>${t}</span></button>`).join('')}</div>
+        <div class="ex-actions"><button class="link-btn" type="button" data-reveal>Reveal answer</button><span>or choose an option</span></div>
+        <div class="reveal">
+          <div class="solved"><b>${e.correct}</b> of ${e.evaluated} model configurations answer correctly.</div>
+          <div class="chips">${e.models.map(([m, p]) => `<span class="chip ${p === e.answer ? 'ok' : 'no'}">${m}<span class="p">${p ?? '\u2013'}</span></span>`).join('')}</div>
+          ${e.evidence ? `<details class="evidence" open><summary>3D ground truth</summary><img class="zoomable" src="${e.evidence}" alt="Top-down view of the annotated 3D state behind the answer." loading="lazy"><p>Top-down view rendered from the recording's 3D annotations, showing the geometry behind the answer and, where marked, the wrong options models chose.</p></details>` : ''}
+        </div>
+      </div>
+    </div>`;
+  const v = box.querySelector('video');
+  v.addEventListener('loadedmetadata', () => v.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`));
+  const reveal = picked => {
+    box.querySelectorAll('.opt').forEach(o => {
+      o.disabled = true;
+      if (o.dataset.l === e.answer) o.classList.add('correct');
+      else if (o.dataset.l === picked) o.classList.add('wrong');
+    });
+    const msg = box.querySelector('.ex-actions');
+    msg.innerHTML = picked ? (picked === e.answer ? '<span style="color:#1f8a6d;font-weight:600">Correct.</span>' : `<span style="color:#a43a55;font-weight:600">Not quite: the answer is ${e.answer}.</span>`) : `<span>The answer is <b style="color:var(--ink)">${e.answer}</b>.</span>`;
+    box.querySelector('.reveal').classList.add('show');
+    zoomables(box);
+  };
+  box.querySelectorAll('.opt').forEach(o => o.onclick = () => reveal(o.dataset.l));
+  box.querySelector('[data-reveal]').onclick = () => reveal(null);
+}
+
+/* ---------- leaderboard ---------- */
+const TASK_IDS = TASKS.map(t => t[0]);
+let lbView = 'grouped', lbSort = -1, showVariants = false;
+function shade(f, v) {
+  const a = Math.pow(Math.max(0, Math.min(v, 100)) / 100, 0.9) * 0.5;
+  return `background: color-mix(in srgb, var(--fam${f}) ${Math.round(a * 100)}%, white)`;
+}
+function leaderboard() {
+  const rows = PAGE_DATA.results.filter(r => showVariants || !r.variant);
+  const best = TASK_IDS.map((_, j) => Math.max(...rows.filter(r => !r.variant).map(r => r.tasks[j])));
+  const bestAvg = Math.max(...rows.map(r => r.avg));
+  const famSpans = Object.keys(FAMILIES).map(f => [f, TASK_IDS.filter(t => t[0] === f).length]);
+  let head = `<colgroup><col class="c-model"><col class="c-think"><col class="c-avg">${TASK_IDS.map(() => '<col>').join('')}</colgroup><thead><tr class="fam"><th class="model" style="border-bottom:1px solid var(--rule)"></th><th style="border-bottom:1px solid var(--rule)"></th><th style="border-bottom:1px solid var(--rule)"></th>${famSpans.map(([f, n]) => `<th colspan="${n}" style="--c:${color(f)}">${f} &middot; ${{A:'Person-relative',B:'Manipulation',C:'Paths',D:'Gaze',E:'Future'}[f]}</th>`).join('')}</tr>
+    <tr class="cols"><th class="model" data-sort="name" style="font-family:var(--sans);font-size:12.5px">Model</th><th title="Reasons before answering" style="font-family:var(--sans);font-size:12.5px;cursor:default">Think</th><th data-sort="-1" class="${lbSort === -1 ? 'sorted' : ''}" style="font-family:var(--sans);font-size:12.5px">Avg</th>${TASK_IDS.map((t, j) => `<th data-sort="${j}" class="${lbSort === j ? 'sorted' : ''}" title="${TASK_NAME[t]}">${t}</th>`).join('')}</tr></thead>`;
+  const key = r => lbSort === -1 ? r.avg : r.tasks[lbSort];
+  const line = (r, rank) => `<tr class="${r.variant ? 'variant' : ''}"><td class="model">${rank ? `<span style="color:var(--muted);font-weight:400;display:inline-block;width:26px">${rank}</span>` : ''}${r.model}${lbView === 'grouped' && r.model === 'Qwen2.5-VL-7B-Instruct' ? ' (base)' : ''}</td><td class="think">${r.think ? '&#10003;' : ''}</td><td class="avg${r.avg === bestAvg ? ' best' : ''}">${r.avg.toFixed(1)}</td>${r.tasks.map((v, j) => `<td class="cell${v === best[j] && !r.variant ? ' best' : ''}${v < 0 ? ' neg' : ''}" style="${shade(TASK_IDS[j][0], v)}">${v < 0 ? '\u2212' + Math.abs(v).toFixed(1) : v.toFixed(1)}</td>`).join('')}</tr>`;
+  let body = '';
+  if (lbView === 'grouped' && lbSort === -1) {
+    let g = null;
+    rows.forEach(r => { if (r.group !== g) { g = r.group; body += `<tr class="group"><td colspan="19">${g}</td></tr>`; } body += line(r, 0); });
+  } else {
+    [...rows].sort((a, b) => key(b) - key(a)).forEach((r, i) => body += line(r, i + 1));
+  }
+  const table = document.getElementById('lb');
+  table.innerHTML = head + `<tbody>${body}</tbody>`;
+  table.querySelectorAll('[data-sort]').forEach(th => th.onclick = () => {
+    const s = th.dataset.sort; if (s === 'name') return;
+    lbSort = +s; if (lbSort !== -1) setView('ranked', false); leaderboard();
+  });
+}
+function setView(v, redraw = true) {
+  lbView = v;
+  if (v === 'grouped') lbSort = -1;
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+  if (redraw) leaderboard();
+}
+
+/* ---------- findings widgets ---------- */
+function bars() {
+  const top = PAGE_DATA.results.find(r => r.model === 'Gemini-4-Argon');
+  const open = PAGE_DATA.results.find(r => r.model === 'Qwen3.8-Flash-Next');
+  document.getElementById('bars').innerHTML = `
+    <div class="key"><span><i style="background:linear-gradient(90deg,var(--famA),var(--famE))"></i>Gemini-4-Argon (best overall)</span><span><i style="background:#1f2c3b"></i>Qwen3.8-Flash-Next (best open)</span></div>
+    ${TASK_IDS.map((t, j) => `<div class="row${t === 'A2' || t === 'C4' ? ' hl' : ''}" style="--c:${color(t[0])}" title="${TASK_NAME[t]}"><span class="t">${t}</span><div class="track"><div class="b1" style="width:${Math.max(0, top.tasks[j])}%"></div><div class="b2" style="width:${Math.max(0, open.tasks[j])}%"></div></div><span class="v">${top.tasks[j].toFixed(1)}</span></div>`).join('')}
+    <div class="scale"><span></span><div><span>0</span><span>50</span><span>100</span></div><span></span></div>`;
+}
+function sup() {
+  const g = (name, rows) => `<div class="grp"><div class="gname">${name}</div>${rows.map(([n, v, b]) => `<div class="row${b ? ' best' : ''}"><span class="n">${n}</span><div class="track"><div class="fill" style="width:${v / 30 * 100}%"></div></div><span class="v">${v.toFixed(1)}</span></div>`).join('')}</div>`;
+  document.getElementById('sup').innerHTML = `<h5>Qwen3.5-4B &middot; 1,200 recording-disjoint test questions</h5>` +
+    g('Without thinking', [['No fine-tuning', 3.6], ['Answer-only', 22.5], ['State-supervised', 27.1, 1]]) +
+    g('With thinking', [['No fine-tuning', 18.1], ['Answer-only', 21.2], ['State-supervised', 22.1, 1]]) +
+    `<p class="note" style="margin:6px 0 0">Chance-normalized macro-averaged scores after two epochs of LoRA fine-tuning; no state is given at inference.</p>`;
+}
+function comparison() {
+  const Y = '<span class="y">&#10003;</span>', P = '<span class="p">&#9651;</span>', N = '<span class="n">&times;</span>';
+  const rows = [
+    ['VSI-Bench', '5,130', N, N, Y, N, Y, N, N],
+    ['STI-Bench', '2,064', Y, N, Y, N, P, N, N],
+    ['DSI-Bench<sup>&dagger;</sup>', '1,769', Y, P, Y, N, P, N, N],
+    ['MMSI-Video-Bench', '1,106', Y, N, Y, Y, Y, N, Y],
+    ['SAW-Bench<sup>*</sup>', '2,071', N, Y, Y, P, Y, N, P],
+    ['HumanVideo-MME', '8,700', Y, Y, N, N, N, N, N],
+    ['HumanMoveVQA', '10,203', Y, Y, Y, N, P, N, N],
+    ['HumanPhys', '2,500', Y, Y, Y, P, P, Y, N],
+  ];
+  document.getElementById('cmp').innerHTML = `<thead><tr><th>Benchmark</th><th># QA</th><th>Exo.</th><th>Human</th><th>Relations</th><th>Manipulation</th><th>Paths</th><th>Gaze</th><th>Future</th></tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') +
+    `<tr class="ours"><td>Humans in Space (ours)</td><td>6,000</td>${Array(7).fill(Y).map(c => `<td>${c}</td>`).join('')}</tr></tbody>`;
+}
+
+/* ---------- chrome ---------- */
+function zoomables(root = document) {
+  const lb = document.getElementById('lightbox');
+  root.querySelectorAll('img.zoomable').forEach(img => img.onclick = () => { lb.querySelector('img').src = img.src; lb.classList.add('show'); });
+}
+function chrome() {
+  const lb = document.getElementById('lightbox');
+  lb.onclick = () => lb.classList.remove('show');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('show'); });
+  const nav = document.getElementById('nav');
+  const links = [...nav.querySelectorAll('ul a')];
+  const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+  const onScroll = () => {
+    nav.classList.toggle('scrolled', scrollY > 8);
+    let cur = -1; sections.forEach((s, i) => { if (s.getBoundingClientRect().top < 120) cur = i; });
+    links.forEach((a, i) => a.classList.toggle('active', i === cur));
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setView(b.dataset.view));
+  document.getElementById('show-variants').onchange = e => { showVariants = e.target.checked; leaderboard(); };
+}
+
+header(); families(); examplePicker(); leaderboard(); bars(); sup(); comparison(); zoomables(); chrome();
+</script>
+</body>
+</html>
